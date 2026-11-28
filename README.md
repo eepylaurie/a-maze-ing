@@ -2,75 +2,97 @@
 
 # A-Maze-ing
 
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/github/license/eepylaurie/a-maze-ing?color=grey)
+
 ## Description
 
-A-Maze-ing is a maze generator written in Python. It takes a configuration file,
-generates a perfect maze using a recursive backtracking algorithm, writes it to a
-file in hexadecimal format, and displays it visually in the terminal using curses.
-The maze includes a hidden "42" pattern, a BFS-based solver, and an interactive
-display with color themes and animated path visualization.
+A-Maze-ing is a maze generator written in Python. It reads a configuration file, generates a maze using randomized recursive backtracking, exports the result in hexadecimal format, and displays it interactively in the terminal using Python's `curses` library.
+
+The project combines procedural generation, graph traversal, bitmask-based wall representation, and terminal rendering. It also includes a reusable Python package containing the maze-generation and solving logic.
+
+### Features
+
+- **Procedural maze generation:** Randomized recursive backtracking (DFS).
+- **42 pattern:** Integrates a hidden 42 pattern into mazes with dimensions of at least 10 × 10 cells.
+- **Two generation modes:** Generate perfect mazes or introduce additional passages.
+- **Pathfinding:** Breadth-first search (BFS) to find a shortest path.
+- **Interactive terminal display:** Regenerate mazes, display the solution path, and switch between color themes.
+- **Reproducibility:** Optional seed for repeatable maze generation.
+- **Reusable module:** Installable Python package containing the maze generator.
+
+### Technologies
+
+- Python 3.10+
+- `curses` for terminal rendering and interaction
+- `collections.deque` for BFS traversal
+- `setuptools` and `build` for Python package building
+- `flake8` and `mypy` for code quality checks
 
 ## Instructions
 
 ### Installation
 
-``` bash
+Clone the repository:
+
+```bash
+git clone https://github.com/eepylaurie/a-maze-ing.git
+cd a-maze-ing
+```
+
+Install the dependencies:
+
+```bash
 make install
 ```
 
 ### Run
 
-``` bash
+Start the application using the default configuration:
+
+```bash
 make run
 ```
 
-Or directly:
+Or provide a configuration file directly:
 
-``` bash
+```bash
 python3 a_maze_ing.py config.txt
 ```
 
-### Lint
+The application requires exactly one configuration file as a command-line argument. The generated maze is written to the configured output file before the interactive terminal display starts.
 
-``` bash
-make lint
-```
+### Development Commands
 
-### Debug
+| Command | Description |
+|---|---|
+| `make install` | Install project dependencies |
+| `make run` | Run the application |
+| `make debug` | Start the application with Python's debugger |
+| `make lint` | Run Flake8 and Mypy checks |
+| `make lint-strict` | Run stricter static checks |
+| `make build` | Build the Python package |
+| `make clean` | Remove generated files and caches |
 
-``` bash
-make debug
-```
+### Configuration File
 
-### Clean
+The application reads its settings from a configuration file containing one `KEY=VALUE` pair per line. Empty lines and lines beginning with `#` are ignored.
 
-``` bash
-make clean
-```
-
-### Build the pip package
-
-``` bash
-make build
-```
-
-## Configuration File
-
-The configuration file must contain one `KEY=VALUE` pair per line.
-Lines starting with `# ` are treated as comments and ignored.
-
-| **Key** | **Description** | **Example** |
-| ------- | --------------- | ----------- |
+| Key | Description | Example |
+|---|---|---|
 | `WIDTH` | Maze width in cells | `WIDTH=20` |
-| `HEIGHT` | Maze height in cells | `HEIGHT=15`|
-| `ENTRY` | Entry coordinates (x, y) | `ENTRY=0,0` |
-| `EXIT` | Exit coordinates (x, y) | `EXIT=19,14` |
+| `HEIGHT` | Maze height in cells | `HEIGHT=15` |
+| `ENTRY` | Entry coordinates `(x, y)` | `ENTRY=0,0` |
+| `EXIT` | Exit coordinates `(x, y)` | `EXIT=19,14` |
 | `OUTPUT_FILE` | Output filename | `OUTPUT_FILE=maze.txt` |
-| `PERFECT` | Generate a perfect maze | `PERFECT=True` |
+| `PERFECT` | Whether to generate a perfect maze | `PERFECT=True` |
 | `SEED` | Optional seed for reproducibility | `SEED=42` |
 
-Example `config.txt`:
-```
+`SEED` is optional. All other listed keys are required. Boolean values for `PERFECT` are interpreted as `True` only when the value is `true` (case-insensitive); other values are interpreted as `False`.
+
+Example configuration:
+
+```ini
 WIDTH=20
 HEIGHT=15
 SEED=42
@@ -80,129 +102,230 @@ OUTPUT_FILE=maze.txt
 PERFECT=True
 ```
 
+### Output File Format
+
+The generated output file follows this structure:
+
+1. **Maze layout:** One row of hexadecimal characters per line.
+2. **Separator:** An empty line.
+3. **Entry coordinates:** The entry position in `x,y` format.
+4. **Exit coordinates:** The exit position in `x,y` format.
+5. **Solution path:** A sequence of directions (`N`, `E`, `S`, `W`).
+
+Example structure:
+
+```text
+<hexadecimal maze row>
+<hexadecimal maze row>
+...
+
+<entry_x>,<entry_y>
+<exit_x>,<exit_y>
+<solution path>
+```
+
+### Display and Controls
+
+The terminal interface is built with Python's `curses` library.
+
+| Interaction | Action |
+|---|---|
+| Arrow keys | Navigate the menu |
+| Enter | Select an option |
+| Regenerate maze | Generate a new maze |
+| Show / Hide path | Display or hide the solution |
+| Rotate colors | Switch between the 42, Laurie, and Elef themes |
+| Quit | Exit the application |
+
+The solution path is animated cell by cell when displayed.
+
 ## Maze Generation Algorithm
 
-The maze is generated using the **randomized recursive backtracking** algorithm (also known as recursive DFS). Starting from a given cell, the algorithm recursively visits unvisited neighbours in a random order, carving passages between them, and backtracks when no unvisited neighbours remain.
+### Randomized Recursive Backtracking
 
-### Why this algorithm?
+The maze is generated using randomized recursive backtracking, also known as recursive depth-first search (DFS).
 
-Recursive backtracking was chosen because it is straightforward to implement, produces perfect mazes (exactly one path between any two cells), and generates mazes with long, winding corridors that feel natural and challenging. It maps cleanly onto a bitmask cell representation and integrates well with the "42" pattern reservation logic.
+Starting from a selected cell, the algorithm:
 
-## Display
+1. Marks the current cell as visited.
+2. Randomizes the order of its four possible directions.
+3. Visits an unvisited neighboring cell and removes the wall between the two cells.
+4. Continues recursively until no unvisited neighbors remain.
+5. Backtracks to previous cells until the maze has been generated.
 
-The terminal display is built with Python's `curses` library. User interactions:
+Each cell represents its walls using a four-bit bitmask:
 
-- **Arrow keys + Enter** — Navigate the menu
-- **Re-generate** — Generate a new maze
-- **Show/Hide path** — Animate and display the shortest solution path
-- **Rotate colors** — Cycle through color themes (42, Laurie, Elef)
-- **Quit** — Exit the program
+| Direction | Bit value |
+|---|---|
+| North | `1` |
+| East | `2` |
+| South | `4` |
+| West | `8` |
+
+This representation allows walls to be opened or checked efficiently using bitwise operations.
+
+### Why This Algorithm?
+
+Recursive backtracking was chosen because it is relatively straightforward to implement, produces perfect mazes, and creates long, winding corridors.
+
+It also integrates naturally with the bitmask representation and the reservation of cells used to create the 42 pattern.
+
+### Perfect and Non-Perfect Mazes
+
+The generator supports two modes:
+
+- **Perfect maze (`PERFECT=True`):** Every pair of reachable cells has exactly one path between them.
+- **Non-perfect maze (`PERFECT=False`):** Additional walls are removed after generation to introduce loops and alternative routes.
+
+### Pathfinding — Breadth-First Search
+
+The solver uses breadth-first search (BFS) to find a shortest path between the entry and exit.
+
+BFS explores neighboring cells level by level using a queue. Because each movement has the same cost, the first path found to the destination is a shortest path.
+
+The solution is returned as a string containing directional instructions (`N`, `E`, `S`, `W`).
 
 ## Reusable Module
 
-The maze generation logic is packaged as a standalone pip-installable module located at the root of this repository.
+The maze-generation logic is also packaged as a standalone Python module.
 
 ### Installation
 
-``` bash
-pip install mazegen-ekypraio-lmatthes-1.0.0-py3-none-any.whl
+Install the wheel included in the repository:
+
+```bash
+pip install ./mazegen_ekypraio_lmatthes-1.0.0-py3-none-any.whl
 ```
 
 ### Usage
 
-``` python
+```python
 from mazegen.generator import MazeGenerator
 
-# Instantiate with custom size and seed
-gen = MazeGenerator(width=20, height=15, seed=42)
+# Create a generator
+generator = MazeGenerator(
+    width=20,
+    height=15,
+    seed=42,
+    perfect=True,
+)
 
-# Generate the maze starting from (0, 0)
-gen.generate(start_pos=(0, 0))
+# Generate a maze
+generator.generate(start_pos=(0, 0))
 
-# Access the grid (2D list of bitmasks)
-print(gen.grid)
+# Access the generated grid
+print(generator.grid)
 
-# Get hex layout (list of strings, one per row)
-for row in gen.get_hex_layout():
+# Get the hexadecimal representation
+for row in generator.get_hex_layout():
     print(row)
 
-# Solve: returns path as N/E/S/W string
-solution = gen.solve(start=(0, 0), end=(19, 14))
+# Find the shortest path
+solution = generator.solve(
+    start=(0, 0),
+    end=(19, 14),
+)
+
 print(solution)
 ```
 
 ### Parameters
 
-| **Parameter** | **Type** | **Description** |
-| ------------- | -------- | --------------- |
-| `width` | `int` | Maze width in cells |
-| `height` | `int` | Maze height in cells |
-| `seed` | `int` | Optional seed for reproducibility |
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `width` | `int` | — | Maze width in cells |
+| `height` | `int` | — | Maze height in cells |
+| `seed` | `int` or `None` | `None` | Optional seed for reproducible generation |
+| `perfect` | `bool` | `True` | Whether to generate a perfect maze |
 
-### Methods
+### Main Methods
 
-| **Method** | **Returns** | **Description** |
-| ---------- | ----------- | --------------- |
-| `generate(start_pos)` | `None` | Generate the maze |
-| `solve(start, end)` | `str` | BFS shortest path as N/E/S/W string |
-| `get_hex_layout()` | `list[str]` | Maze as hex strings |
-| `validate_no_2x2_area()` | `bool` | Check no illegal open areas exist |
+| Method | Return type | Description |
+|---|---|---|
+| `generate(start_pos)` | `None` | Generate a maze |
+| `generate_animated(start_pos)` | `Iterator[tuple[int, int]]` | Generate a maze while yielding carved cell coordinates |
+| `solve(start, end)` | `str` | Find a shortest path using BFS |
+| `get_hex_layout()` | `list[str]` | Return the maze as hexadecimal strings |
+| `validate_no_3x3_area()` | `bool` | Check that the maze contains no fully open 3×3 area |
 
 ## Team and Project Management
 
 ### Roles
 
-- **ekypraio** — Maze generator (`mazegen/generator.py`), package configuration
-  (`pyproject.toml`), config parser (`core/config_parser.py`), output writer (`core/output_writer.py`)
-- **lmatthes** — Terminal display (`display/curses_display.py`), entry point
-  (`a_maze_ing.py`), Makefile, requirements
-- **Shared** — Configuration file format, integration, code review, git workflow
+The project was developed collaboratively, with responsibilities divided between the maze-generation logic and the terminal interface.
+
+**ekypraio**
+- Maze-generation algorithm (`mazegen/generator.py`)
+- Package configuration (`pyproject.toml`)
+- Configuration parser (`core/config_parser.py`)
+- Output writer (`core/output_writer.py`)
+
+**lmatthes**
+- Interactive terminal display (`display/curses_display.py`)
+- Application entry point (`a_maze_ing.py`)
+- Makefile and dependency configuration
+
+**Shared responsibilities**
+- Configuration format and integration
+- Code reviews and debugging
+- Git workflow and collaboration
 
 ### Planning
 
-We started by defining a clear split: one person on the generator, one on the
-display. We worked on separate git branches and met every other day to explain
-progress, review each other's code, and integrate. The plan stayed largely on
-track — the main adjustment was spending more time than expected on the curses
-display and resolving merge conflicts as we integrated the two halves.
+We started by defining a clear division of responsibilities: one team member focused on the generator, while the other worked on the terminal display.
 
-### What worked well
+We worked on separate Git branches and met every other day to discuss progress, explain implementation decisions, review code, and integrate our work.
 
-The branch-based workflow kept our work independent and clean. Peer reviews
-helped us catch bugs and inconsistencies early. The bitmask representation for
-walls worked well across both the generator and the display.
+The original plan stayed largely on track. The main adjustments involved spending more time than expected on the `curses` display and resolving merge conflicts during integration.
 
-### What could be improved
+### What Worked Well
 
-This was our first time working with git branches and we ran into merge conflicts
-and push issues a few times. With more experience we would have communicated
-more explicitly about shared files like `config_parser.py` to avoid conflicts.
+- The branch-based workflow allowed us to work independently on separate parts of the project.
+- Regular meetings helped us communicate progress and discuss implementation decisions.
+- Peer reviews helped us identify bugs and inconsistencies.
+- The shared bitmask representation made it easier to integrate the generator with the display.
 
-### Tools used
+### What Could Be Improved
 
-- **VS Code** — Primary editor for both team members
-- **Git / GitHub** — Version control with feature branches and pull requests
-- **pip / venv** — Dependency management and isolated development environment
-- **flake8** — Code style and linting
-- **mypy** — Static type checking
-- **pytest** — Unit testing
-- **Python build** — Packaging the reusable mazegen module
+This was our first experience working with Git branches in a collaborative project. We encountered merge conflicts and push issues during development.
+
+With more experience, we would communicate changes to shared files more explicitly and establish clearer integration agreements before modifying common components.
+
+### Tools Used
+
+| Tool | Purpose |
+|---|---|
+| VS Code | Code editor |
+| Git and GitHub | Version control and collaboration |
+| pip and venv | Dependency management |
+| flake8 | Code style and linting |
+| mypy | Static type checking |
+| build | Building the reusable package |
+
+## License
+
+This project is distributed under the MIT License. See [LICENSE.md](LICENSE.md) for details.
 
 ## Resources
-- [Artificial Intelligence Search Problem: Solve Maze using Breadth First Search (BFS) Algorithm](https://medium.com/@luthfisauqi17_68455/artificial-intelligence-search-problem-solve-maze-using-breadth-first-search-bfs-algorithm-255139c6e1a3)
-- [Breadth-first search](https://en.wikipedia.org/wiki/Breadth-first_search)
-- [Breadth First Search or BFS for a Graph](https://www.geeksforgeeks.org/dsa/breadth-first-search-or-bfs-for-a-graph/)
-- [Curses — Terminal handling for character-cell displays](https://docs.python.org/3/library/curses.html)
-- [Python Curses Module](https://www.w3schools.com/python/ref_module_curses.asp)
-- [Creating Menu Display for Terminal](https://www.youtube.com/watch?v=zwMsmBsC1GM)
+
+### References
+
+- [Maze Generation Algorithms](https://mazeprintables.com/blog/maze-generation-algorithms) — Recursive backtracking and perfect maze generation.
+- [Depth-First Search — CP-Algorithms](https://cp-algorithms.com/graph/depth-first-search.html) — Graph traversal and DFS.
+- [Breadth-First Search — CP-Algorithms](https://cp-algorithms.com/graph/breadth-first-search.html) — BFS and shortest-path search.
+- [Bitwise Operations — Python Documentation](https://docs.python.org/3/library/stdtypes.html#bitwise-operations-on-integer-types) — Bitmask representation.
+- [collections.deque — Python Documentation](https://docs.python.org/3/library/collections.html#collections.deque) — Queue implementation.
+- [Curses Programming with Python](https://docs.python.org/3/howto/curses.html) — Terminal interface and keyboard handling.
+- [Python Packaging User Guide](https://packaging.python.org/en/latest/tutorials/packaging-projects/) — Building and distributing Python packages.
+- [Writing your pyproject.toml](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/) — Python package configuration.
 
 ### AI Usage
 
-AI was used during this project for the following tasks:
+AI tools (ChatGPT, Claude) were used during the project for:
 
-- Generating an initial project plan and structure, including file responsibilities per team member
-- Suggesting git workflows and commands for branch-based collaboration
-- Reviewing code against project requirements (flake8, mypy, docstrings, type hints)
-- Debugging type errors and fixing formatting inconsistencies
+- Creating an initial project plan and defining responsibilities.
+- Getting guidance on Git workflows and branch-based collaboration.
+- Reviewing implementation details against project requirements.
+- Debugging type errors and identifying formatting inconsistencies.
 
-**All code logic and implementation were written and understood by the team.**
+The team reviewed and understood the implementation. The code logic and implementation were written by the team.
