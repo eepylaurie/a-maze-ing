@@ -18,14 +18,14 @@ clean:
 	find . -type d -name "dist" -exec rm -rf {} + 2>/dev/null || true
 
 lint:
-	flake8 .
-	mypy . --warn-return-any --warn-unused-ignores \
+	flake8 mazegen tests
+	mypy mazegen tests --warn-return-any --warn-unused-ignores \
 		--ignore-missing-imports --disallow-untyped-defs \
 		--check-untyped-defs
 
 lint-strict:
-	flake8 .
-	mypy . --strict
+	flake8 mazegen tests
+	mypy mazegen tests --strict
 
 build:
 	python3 -m build
