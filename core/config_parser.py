@@ -30,8 +30,17 @@ def parse_config(filename: str) -> dict[str, Any] | None:
                 if key in ("WIDTH", "HEIGHT", "SEED"):
                     config[key] = int(value)
                 elif key in ("ENTRY", "EXIT"):
-                    config[key] = tuple(map(int, value.split(",")))
+                    coordinates = tuple(map(int, value.split(",")))
+                    if len(coordinates) != 2:
+                        raise ValueError(
+                            f"{key} must contain exactly two coordinates."
+                        )
+                    config[key] = coordinates
                 elif key == "PERFECT":
+                    if value.lower() not in ("true", "false"):
+                        raise ValueError(
+                            "PERFECT must be either True or False."
+                        )
                     config[key] = value.lower() == "true"
                 else:
                     config[key] = value
@@ -55,8 +64,7 @@ def parse_config(filename: str) -> dict[str, Any] | None:
         return None
     if width < 1 or height < 1:
         print(
-            f"Error: Dimensions must be positive "
-            f"(got {width}x{height})."
+            f"Error: Dimensions must be positive " f"(got {width}x{height})."
         )
         return None
 
