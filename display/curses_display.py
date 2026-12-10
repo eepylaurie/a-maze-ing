@@ -47,7 +47,7 @@ THEMES: dict[str, dict[str, tuple[int, int, int]]] = {
         "entry": (6, 255, 0),
         "exit": (255, 0, 0),
         "pattern": (185, 226, 184),
-    }
+    },
 }
 
 
@@ -106,6 +106,7 @@ def draw_overlay(
     row = offset_y + y * (CELL_H + 1) + 1
     col = offset_x + x * (CELL_W + 1) + 1
     pair = curses.color_pair(color_pair)
+
     try:
         for r in range(CELL_H):
             stdscr.addstr(row + r, col, " " * CELL_W, pair)
@@ -188,6 +189,7 @@ def draw_cell(
 def draw_maze(
     stdscr: curses.window,
     grid: list[list[int]],
+    pattern: set[tuple[int, int]],
     width: int,
     height: int,
     entry: tuple[int, int],
@@ -202,6 +204,7 @@ def draw_maze(
     Args:
         stdscr: The curses screen object.
         grid: 2D list of wall bitmasks.
+        pattern: Set of coordinates belonging to the 42 pattern.
         width: Maze width in cells.
         height: Maze height in cells.
         entry: Entry coordinates as (x, y).
@@ -222,14 +225,22 @@ def draw_maze(
 
             if show_path and (x, y) in path:
                 color = PATH
-            elif cell == 15:
+            elif (x, y) in pattern:
                 color = PATTERN_COLOR
             else:
                 color = CORRIDOR
 
             draw_cell(
-                stdscr, x, y, cell, color, width, height,
-                offset_x, offset_y, path
+                stdscr,
+                x,
+                y,
+                cell,
+                color,
+                width,
+                height,
+                offset_x,
+                offset_y,
+                path,
             )
 
     draw_overlay(stdscr, entry[0], entry[1], ENTRY_COLOR, offset_x, offset_y)
@@ -310,6 +321,7 @@ def show_menu(
                 stdscr.addstr(menu_start_row + i, 0, " " * screen_w)
             except curses.error:
                 pass
+
         max_len = max(len(o) for o in options) + 6
         for i, option in enumerate(options):
             col = center_col - max_len // 2
@@ -369,8 +381,16 @@ def animate_path(
     """
     for x, y in path:
         draw_cell(
-            stdscr, x, y, grid[y][x], PATH, width, height,
-            offset_x, offset_y, path
+            stdscr,
+            x,
+            y,
+            grid[y][x],
+            PATH,
+            width,
+            height,
+            offset_x,
+            offset_y,
+            path,
         )
         draw_overlay(
             stdscr, entry[0], entry[1], ENTRY_COLOR, offset_x, offset_y
@@ -415,8 +435,15 @@ def animate_generation(
             else:
                 color = CORRIDOR
             draw_cell(
-                stdscr, x, y, gen.grid[y][x], color, width, height,
-                offset_x, offset_y,
+                stdscr,
+                x,
+                y,
+                gen.grid[y][x],
+                color,
+                width,
+                height,
+                offset_x,
+                offset_y,
             )
 
     draw_overlay(stdscr, entry[0], entry[1], ENTRY_COLOR, offset_x, offset_y)
@@ -426,8 +453,15 @@ def animate_generation(
     for x, y in gen.generate_animated(start_pos=entry):
         color = PATTERN_COLOR if gen.grid[y][x] == 15 else CORRIDOR
         draw_cell(
-            stdscr, x, y, gen.grid[y][x], color, width, height,
-            offset_x, offset_y,
+            stdscr,
+            x,
+            y,
+            gen.grid[y][x],
+            color,
+            width,
+            height,
+            offset_x,
+            offset_y,
         )
         draw_overlay(
             stdscr, entry[0], entry[1], ENTRY_COLOR, offset_x, offset_y
@@ -489,8 +523,15 @@ def _main(
 
     gen.generate(start_pos=entry)
     draw_maze(
-        stdscr, gen.grid, width, height, entry, exit_,
-        offset_x=offset_x, offset_y=offset_y,
+        stdscr,
+        gen.grid,
+        gen.pattern,
+        width,
+        height,
+        entry,
+        exit_,
+        offset_x=offset_x,
+        offset_y=offset_y,
     )
 
     path = get_path(gen, entry, exit_)
@@ -504,8 +545,17 @@ def _main(
         offset_y = max(0, (screen_h - (maze_h + menu_h)) // 2)
 
         draw_maze(
-            stdscr, gen.grid, width, height, entry, exit_, path, show_path,
-            offset_x, offset_y,
+            stdscr,
+            gen.grid,
+            gen.pattern,
+            width,
+            height,
+            entry,
+            exit_,
+            path,
+            show_path,
+            offset_x,
+            offset_y,
         )
 
         action = show_menu(
@@ -523,33 +573,70 @@ def _main(
             # )
             gen.generate(start_pos=entry)
             draw_maze(
-                stdscr, gen.grid, width, height, entry, exit_,
-                offset_x=offset_x, offset_y=offset_y,
+                stdscr,
+                gen.grid,
+                gen.pattern,
+                width,
+                height,
+                entry,
+                exit_,
+                offset_x=offset_x,
+                offset_y=offset_y,
             )
             path = get_path(gen, entry, exit_)
             if show_path:
                 animate_path(
-                    stdscr, gen.grid, width, height, entry, exit_, path,
-                    offset_x=offset_x, offset_y=offset_y,
+                    stdscr,
+                    gen.grid,
+                    width,
+                    height,
+                    entry,
+                    exit_,
+                    path,
+                    offset_x=offset_x,
+                    offset_y=offset_y,
                 )
         elif action == "path":
             show_path = not show_path
             if show_path:
                 animate_path(
-                    stdscr, gen.grid, width, height, entry, exit_, path,
-                    offset_x=offset_x, offset_y=offset_y,
+                    stdscr,
+                    gen.grid,
+                    width,
+                    height,
+                    entry,
+                    exit_,
+                    path,
+                    offset_x=offset_x,
+                    offset_y=offset_y,
                 )
         elif action == "color":
             current_theme_idx = (current_theme_idx + 1) % len(theme_names)
             apply_theme(theme_names[current_theme_idx])
             if show_path:
                 draw_maze(
-                    stdscr, gen.grid, width, height, entry, exit_, path, False,
-                    offset_x, offset_y,
+                    stdscr,
+                    gen.grid,
+                    gen.pattern,
+                    width,
+                    height,
+                    entry,
+                    exit_,
+                    path,
+                    False,
+                    offset_x,
+                    offset_y,
                 )
                 animate_path(
-                    stdscr, gen.grid, width, height, entry, exit_, path,
-                    offset_x=offset_x, offset_y=offset_y,
+                    stdscr,
+                    gen.grid,
+                    width,
+                    height,
+                    entry,
+                    exit_,
+                    path,
+                    offset_x=offset_x,
+                    offset_y=offset_y,
                 )
 
 
